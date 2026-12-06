@@ -58,6 +58,22 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 {{- end -}}
 
+{{/* Whether FRPS is given a TLS certificate. */}}
+{{- define "frps.tlsEnabled" -}}
+{{- if or .Values.tls.existingSecret (and .Values.tls.cert .Values.tls.key) -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{/* Return the Secret containing the TLS certificate. */}}
+{{- define "frps.tlsSecretName" -}}
+{{- if .Values.tls.existingSecret -}}
+{{- tpl .Values.tls.existingSecret $ -}}
+{{- else -}}
+{{- printf "%s-tls" (include "frps.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+
 {{/* Validate security-sensitive values. */}}
 {{- define "frps.validateValues" -}}
 {{- if and .Values.existingSecret (or .Values.auth.token .Values.webServer.password) -}}
@@ -71,5 +87,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 {{- if not .Values.webServer.user -}}
 {{- fail "Set webServer.user" -}}
+{{- end -}}
+{{- if and .Values.tls.existingSecret (or .Values.tls.cert .Values.tls.key) -}}
+{{- fail "Use either tls.existingSecret or tls.cert/tls.key, not both" -}}
+{{- end -}}
+{{- /* With only one of the two FRPS would fall back to a generated certificate. */ -}}
+{{- if and (or .Values.tls.cert .Values.tls.key) (not (and .Values.tls.cert .Values.tls.key)) -}}
+{{- fail "Set tls.cert and tls.key together" -}}
 {{- end -}}
 {{- end -}}

@@ -24,9 +24,16 @@ spec:
       {{- include "frps.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- $tlsChecksum := and (include "frps.tlsEnabled" .) (not .Values.tls.existingSecret) }}
+      {{- if or .Values.podAnnotations $tlsChecksum }}
       annotations:
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- /* FRPS reads the certificate at startup only, so a new one has to restart the pod. */}}
+        {{- if $tlsChecksum }}
+        checksum/tls: {{ printf "%s\n%s" .Values.tls.cert .Values.tls.key | sha256sum }}
+        {{- end }}
       {{- end }}
       labels:
         {{- include "frps.labels" . | nindent 8 }}
@@ -80,6 +87,12 @@ spec:
               value: {{ .Values.logLevel | quote }}
             - name: FRPS_TLS_FORCE
               value: {{ .Values.tlsForce | quote }}
+            {{- if include "frps.tlsEnabled" . }}
+            - name: FRPS_TLS_CERT_FILE
+              value: /etc/frps/tls/tls.crt
+            - name: FRPS_TLS_KEY_FILE
+              value: /etc/frps/tls/tls.key
+            {{- end }}
             {{- with .Values.envVars }}
             {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
             {{- end }}
@@ -103,13 +116,32 @@ spec:
           {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- with .Values.extraVolumeMounts }}
+          {{- if or (include "frps.tlsEnabled" .) .Values.extraVolumeMounts }}
           volumeMounts:
+            {{- if include "frps.tlsEnabled" . }}
+            - name: tls
+              mountPath: /etc/frps/tls
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
             {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
+            {{- end }}
           {{- end }}
-      {{- with .Values.extraVolumes }}
+      {{- if or (include "frps.tlsEnabled" .) .Values.extraVolumes }}
       volumes:
+        {{- if include "frps.tlsEnabled" . }}
+        - name: tls
+          secret:
+            secretName: {{ include "frps.tlsSecretName" . }}
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        {{- end }}
+        {{- with .Values.extraVolumes }}
         {{- include "common.tplvalues.render" (dict "value" . "context" $) | nindent 8 }}
+        {{- end }}
       {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

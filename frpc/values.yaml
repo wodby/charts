@@ -10,7 +10,7 @@ global:
 image:
   registry: docker.io
   repository: wodby/frp
-  tag: "0.72-r2"
+  tag: "0.72-r4"
   digest: ""
   pullPolicy: IfNotPresent
   pullSecrets: []
@@ -67,6 +67,32 @@ frpc:
   shellLocation: ""
   shellHttpUser: ""
   shellHttpPassword: ""
+  ## Server certificate verification. FRPC always encrypts the connection to the
+  ## server and verifies the server certificate when it is given a trust source:
+  ## tlsTrustedCA, tlsUseSystemCA or both. With both, a certificate from either
+  ## is accepted. The server must present a certificate FRPC can verify, or FRPC
+  ## will not connect.
+  ## PEM-encoded CA certificates the server certificate must chain to.
+  tlsTrustedCA: ""
+  ## Accept server certificates issued by the image's system CAs.
+  tlsUseSystemCA: false
+  ## Name the server certificate must be valid for. Defaults to serverAddr.
+  tlsServerName: ""
+  ## Port of the FRPC admin API, which the readiness probe reads. It listens on
+  ## the pod's loopback address only.
+  adminPort: 7400
+
+## FRPC keeps running and retrying when it cannot reach or verify the server, or
+## when the server refuses a route. The probe reports the pod ready only when
+## the server has accepted every route, so a rollout waits for a working tunnel.
+## It needs the frpc-ready command of wodby/frp 0.72-r4 or later.
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 2
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+  successThreshold: 1
 
 verticalAutoscaling:
   enabled: false
