@@ -8,7 +8,7 @@ image:
   registry: docker.io
   repository: wodby/frp
   pullPolicy: IfNotPresent
-  tag: "0.69-r0"
+  tag: "0.72-r4"
   digest: ""
   pullSecrets: []
 
@@ -52,6 +52,19 @@ service:
 
 logLevel: info
 tlsForce: true
+
+# TLS certificate FRPS presents to clients. Without one, FRPS generates a new
+# certificate at every start: connections are encrypted, but clients cannot
+# verify the server. Set cert and key together, or name an existing Secret.
+# FRPS reads the certificate at startup. A change to cert or key restarts the
+# pod; after replacing an existing Secret's content, restart it yourself.
+tls:
+  # PEM-encoded certificate, including any intermediate certificates.
+  cert: ""
+  # PEM-encoded private key of the certificate.
+  key: ""
+  # Existing Secret with the keys `tls.crt` and `tls.key`.
+  existingSecret: ""
 
 podSecurityContext: {}
 securityContext: {}

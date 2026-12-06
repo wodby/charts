@@ -2,10 +2,14 @@ name: frpc
 apiVersion: v2
 annotations:
   artifacthub.io/changes: |
-    - kind: security
-      description: Update the default image to wodby/frp:0.72-r2 with FRP 0.72.0, the official kubectl and current Alpine packages, which clears most reported vulnerabilities
+    - kind: added
+      description: Verify the server certificate against frpc.tlsTrustedCA, the system CAs with frpc.tlsUseSystemCA, or both
+    - kind: added
+      description: Readiness probe that reports the pod ready only when the server has accepted every route
+    - kind: changed
+      description: Update the default image to wodby/frp:0.72-r4
 dependencies:
   - name: common
     repository: oci://registry-1.docker.io/wodby
     version: 1.x.x
-version: 0.4.1
+version: 0.5.0

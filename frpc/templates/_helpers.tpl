@@ -58,3 +58,19 @@ it off.
 true
 {{- end -}}
 {{- end -}}
+
+{{/*
+Name of the ConfigMap that stores the CA certificates FRPC trusts
+*/}}
+{{- define "frpc.tlsCAConfigMap" -}}
+{{- printf "%s-tls-ca" (include "common.names.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{/*
+Whether FRPC also trusts the system CAs. The value may arrive as a string.
+*/}}
+{{- define "frpc.tlsUseSystemCA" -}}
+{{- if eq (toString .Values.frpc.tlsUseSystemCA) "true" -}}
+true
+{{- end -}}
+{{- end -}}
